@@ -103,7 +103,10 @@ export const AuthGate: React.FC<AuthGateProps> = ({
     setError('');
     try {
       const expectedHash = authConfig.companyPasswordHashes[selectedCompanyId];
-      const ok = await verifyPassword(companyPassword, expectedHash);
+      // Trim on login too: the set-password side hashes the trimmed value,
+      // and mobile keyboards often append a trailing space — without this
+      // the same password works once and fails the next time.
+      const ok = await verifyPassword(companyPassword.trim(), expectedHash);
       if (!ok) {
         setError('ভুল কোম্পানি পাসওয়ার্ড। আবার চেষ্টা করুন।');
         return;
