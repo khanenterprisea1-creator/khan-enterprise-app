@@ -143,16 +143,6 @@
     display: none !important;
   }
 
-  body.sr-session-active::before {
-    content: "Khan Enterprise — নিরাপত্তার কারণে S.R একাউন্টে প্রিন্ট, PDF সেভ ও রিপোর্ট ডাউনলোড বন্ধ রয়েছে।";
-    display: block !important;
-    padding: 48px 24px;
-    text-align: center;
-    font-size: 18px;
-    font-weight: 700;
-    color: #0f172a;
-  }
-
   body.printing-receipt-only #app-main-shell {
     display: none !important;
   }

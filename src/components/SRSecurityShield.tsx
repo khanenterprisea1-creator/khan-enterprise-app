@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Eye, Lock, ShieldAlert } from 'lucide-react';
+import { Eye, Lock } from 'lucide-react';
 import { getTodayISO } from '../utils/storage';
 import { BrandLogo } from './BrandLogo';
 
@@ -20,21 +20,8 @@ export const SRSecurityShield: React.FC<SRSecurityShieldProps> = ({
   children,
 }) => {
   const [isBlurred, setIsBlurred] = useState(false);
-  const [warningNotice, setWarningNotice] = useState<string | null>(null);
   const [clockLabel, setClockLabel] = useState<string>(() => getCurrentTimeLabel());
   const printScreenLockUntilRef = useRef(0);
-  const noticeTimerRef = useRef<number | null>(null);
-
-  const showTemporaryNotice = (message: string, durationMs = 3800) => {
-    setWarningNotice(message);
-    if (noticeTimerRef.current !== null) {
-      window.clearTimeout(noticeTimerRef.current);
-    }
-    noticeTimerRef.current = window.setTimeout(() => {
-      setWarningNotice(null);
-      noticeTimerRef.current = null;
-    }, durationMs);
-  };
 
   useEffect(() => {
     const clockInterval = window.setInterval(() => {
@@ -46,11 +33,10 @@ export const SRSecurityShield: React.FC<SRSecurityShieldProps> = ({
   useEffect(() => {
     document.body.classList.add('sr-session-active');
 
-    // Block programmatic window.print() while S.R / Company staff session is active
+    // Block programmatic window.print() while S.R / Company staff session is active.
+    // Silent: no notice is shown, the action simply does nothing.
     const originalPrint = window.print.bind(window);
-    window.print = () => {
-      showTemporaryNotice('নিরাপত্তার কারণে কোম্পানির স্টাফ/S.R একাউন্টে প্রিন্ট বা PDF সেভ বন্ধ রয়েছে।');
-    };
+    window.print = () => {};
 
     // Intercept browser screen-sharing / screen-recording API if available
     const mediaDevices = navigator.mediaDevices as
@@ -61,10 +47,9 @@ export const SRSecurityShield: React.FC<SRSecurityShieldProps> = ({
         ? mediaDevices.getDisplayMedia.bind(mediaDevices)
         : null;
 
-    const triggerScreenshotBlock = (reason: string) => {
+    const triggerScreenshotBlock = () => {
       printScreenLockUntilRef.current = Date.now() + 3500;
       setIsBlurred(true);
-      showTemporaryNotice(reason, 4200);
       try {
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           void navigator.clipboard.writeText('');
@@ -77,9 +62,7 @@ export const SRSecurityShield: React.FC<SRSecurityShieldProps> = ({
     if (mediaDevices && originalGetDisplayMedia) {
       try {
         mediaDevices.getDisplayMedia = async () => {
-          triggerScreenshotBlock(
-            'নিরাপত্তার কারণে কোম্পানির স্টাফ/S.R একাউন্টে স্ক্রিন শেয়ার বা রেকর্ডিং বন্ধ রয়েছে।'
-          );
+          triggerScreenshotBlock();
           throw new DOMException('Screen capture is disabled in S.R view.', 'NotAllowedError');
         };
       } catch {
@@ -95,7 +78,7 @@ export const SRSecurityShield: React.FC<SRSecurityShieldProps> = ({
       if (e.key === 'PrintScreen' || e.code === 'PrintScreen' || key === 'snapshot') {
         e.preventDefault();
         e.stopPropagation();
-        triggerScreenshotBlock('নিরাপত্তার কারণে কোম্পানির স্টাফ/S.R একাউন্টে স্ক্রিনশট নেওয়া সম্পূর্ণ বন্ধ।');
+        triggerScreenshotBlock();
         return;
       }
 
@@ -107,7 +90,7 @@ export const SRSecurityShield: React.FC<SRSecurityShieldProps> = ({
       ) {
         e.preventDefault();
         e.stopPropagation();
-        triggerScreenshotBlock('নিরাপত্তার কারণে কোম্পানির স্টাফ/S.R একাউন্টে স্ক্রিনশট ও স্ক্রিন রেকর্ডিং নিষিদ্ধ।');
+        triggerScreenshotBlock();
         return;
       }
 
@@ -115,7 +98,6 @@ export const SRSecurityShield: React.FC<SRSecurityShieldProps> = ({
       if (ctrlOrMeta && (key === 'p' || key === 's')) {
         e.preventDefault();
         e.stopPropagation();
-        showTemporaryNotice('নিরাপত্তার কারণে S.R একাউন্টে রিপোর্ট ডাউনলোড, সেভ ও প্রিন্ট বন্ধ রয়েছে।');
         return;
       }
 
@@ -123,8 +105,6 @@ export const SRSecurityShield: React.FC<SRSecurityShieldProps> = ({
       if (ctrlOrMeta && (key === 'c' || key === 'x' || key === 'u' || key === 'a')) {
         e.preventDefault();
         e.stopPropagation();
-        showTemporaryNotice('S.R মোডে তথ্য কপি করা বন্ধ রাখা হয়েছে।');
-        return;
       }
 
       // DevTools shortcuts
@@ -134,7 +114,6 @@ export const SRSecurityShield: React.FC<SRSecurityShieldProps> = ({
       ) {
         e.preventDefault();
         e.stopPropagation();
-        showTemporaryNotice('নিরাপত্তার কারণে এই অ্যাকশনটি বন্ধ রাখা হয়েছে।');
       }
     };
 
@@ -143,7 +122,7 @@ export const SRSecurityShield: React.FC<SRSecurityShieldProps> = ({
       if (e.key === 'PrintScreen' || e.code === 'PrintScreen' || key === 'snapshot') {
         e.preventDefault();
         e.stopPropagation();
-        triggerScreenshotBlock('নিরাপত্তার কারণে কোম্পানির স্টাফ/S.R একাউন্টে স্ক্রিনশট নেওয়া সম্পূর্ণ বন্ধ।');
+        triggerScreenshotBlock();
       }
     };
 
@@ -192,9 +171,6 @@ export const SRSecurityShield: React.FC<SRSecurityShieldProps> = ({
       window.removeEventListener('focus', handleWindowFocus);
       window.removeEventListener('pagehide', handlePageHide);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      if (noticeTimerRef.current !== null) {
-        window.clearTimeout(noticeTimerRef.current);
-      }
     };
   }, []);
 
@@ -208,11 +184,9 @@ export const SRSecurityShield: React.FC<SRSecurityShieldProps> = ({
       className="sr-protected-content relative min-h-screen select-none"
       onContextMenu={(e) => {
         e.preventDefault();
-        showTemporaryNotice('S.R মোডে রাইট-ক্লিক, ছবি সেভ ও স্ক্রিন কপি বন্ধ রাখা হয়েছে।');
       }}
       onCopy={(e) => {
         e.preventDefault();
-        showTemporaryNotice('S.R মোডে তথ্য কপি করা বন্ধ রাখা হয়েছে।');
       }}
       onCut={(e) => e.preventDefault()}
       onDragStart={(e) => e.preventDefault()}
@@ -235,18 +209,9 @@ export const SRSecurityShield: React.FC<SRSecurityShieldProps> = ({
         </div>
       </div>
 
-      {/* Warning Banner Toast */}
-      {warningNotice && (
-        <div
-          role="alert"
-          className="no-print fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-rose-300 bg-rose-950 px-4 py-3 text-sm font-bold text-white shadow-xl"
-        >
-          <ShieldAlert className="h-4 w-4 shrink-0 text-rose-300" />
-          <span>{warningNotice}</span>
-        </div>
-      )}
-
-      {/* Privacy Blackout Shield on Blur / Tab Switch / Screenshot Attempt */}
+      {/* Privacy Blackout Shield on Blur / Tab Switch / Screenshot Attempt.
+          No explanatory text: the block works silently, the button below
+          is the way back to the report. */}
       {isBlurred && (
         <div
           onClick={() => {
@@ -260,12 +225,6 @@ export const SRSecurityShield: React.FC<SRSecurityShieldProps> = ({
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-rose-500/20 text-rose-300">
               <Lock className="h-7 w-7" />
             </div>
-            <h2 className="text-xl font-extrabold text-white">
-              স্ক্রিন সুরক্ষিত রাখা হয়েছে
-            </h2>
-            <p className="mt-2 text-sm font-medium leading-relaxed text-slate-200">
-              নিরাপত্তার কারণে কোম্পানির লোক / S.R একাউন্টে স্ক্রিনশট, স্ক্রিন রেকর্ডিং, প্রিন্ট ও রিপোর্ট ডাউনলোড সম্পূর্ণ বন্ধ রয়েছে।
-            </p>
             <button
               type="button"
               onClick={() => {

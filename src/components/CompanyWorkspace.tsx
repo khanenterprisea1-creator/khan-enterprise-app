@@ -1515,10 +1515,12 @@ export const CompanyWorkspace: React.FC<CompanyWorkspaceProps> = ({
               <span className="font-bold text-[#0f172a]">
                 {formatDateBn(selectedDate, true)}
               </span>
-              {' · '}
-              {isAdmin
-                ? 'সংখ্যা লিখলেই নেট বিক্রি ও টাকা লাইভ আপডেট হবে · Enter / Tab দিয়ে দ্রুত পরের ঘরে যান।'
-                : 'শুধুমাত্র দেখার অনুমতি · নতুন হিসাব যোগ বা পরিবর্তন কেবল অ্যাডমিন করতে পারবেন।'}
+              {isAdmin && (
+                <>
+                  {' · '}
+                  সংখ্যা লিখলেই নেট বিক্রি ও টাকা লাইভ আপডেট হবে · Enter / Tab দিয়ে দ্রুত পরের ঘরে যান।
+                </>
+              )}
             </p>
           </div>
 
